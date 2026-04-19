@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+
+{% block title %}{{ query }} — News Sentiment{% endblock %}
+
+{% block content %}
+<section class="results-header">
+  <a href="/" class="back-link">&larr; New search</a>
+  <h1>Results for <span class="query-text">"{{ query }}"</span></h1>
+  <p class="article-count">{{ articles | length }} articles analysed</p>
+  {% if cached %} <!-- V2 NEW — if the results came from the database, show a note -->
+    <p class="cached-note">&#x1F4BE; Loaded from cache &mdash; results from the last hour.</p>
+    <!-- V3 NEW — added the floppy disk icon and the cached-note CSS class -->
+  {% endif %}
+
+  <!-- V3 NEW — add/remove favourite button -->
+  <!-- shows "★ Saved" with a remove option if already a favourite, or "☆ Save" if not -->
+  {% if is_favorite %}
+    <div class="fav-actions">
+      <span class="fav-saved">&#9733; Saved</span>
+      <form action="/favorite/remove" method="post" class="fav-remove-form">
+        <input type="hidden" name="query" value="{{ query }}" />
+        <button type="submit" class="fav-remove-btn" title="Remove from favourites">&times; Remove</button>
+      </form>
+    </div>
+  {% else %}
+    <form action="/favorite/add" method="post" class="fav-add-form">
+      <input type="hidden" name="query" value="{{ query }}" />
+      <!-- hidden input passes the current query to the /favorite/add route -->
+      <button type="submit" class="fav-add-btn">&#9734; Save to Favourites</button>
+      <!-- &#9734; is an empty star ☆ — becomes ★ once saved -->
+    </form>
+  {% endif %}
+</section>
+
+{% if articles %}
+
+<section class="summary-cards">
+  <div class="card positive">
+    <span class="card-count">{{ counts.positive }}</span>
+    <span class="card-label">Positive</span>
+  </div>
+  <div class="card neutral">
+    <span class="card-count">{{ counts.neutral }}</span>
+    <span class="card-label">Neutral</span>
+  </div>
+  <div class="card negative">
+    <span class="card-count">{{ counts.negative }}</span>
+    <span class="card-label">Negative</span>
+  </div>
+</section>
+
+<!-- V3 NEW — sentiment doughnut chart showing the proportion of positive/negative/neutral articles -->
+<!-- Chart.js is loaded from a CDN (no install needed) and draws on a <canvas> element -->
+<section class="chart-section">
+  <h2>Sentiment Breakdown</h2>
+  <p class="chart-note">Proportion of positive, neutral, and negative headlines</p>
+  <div class="chart-container">
+    <canvas id="sentimentChart"></canvas>
+    <!-- the chart is drawn here by Chart.js in the <script> block below -->
+  </div>
+</section>
+
+<section class="articles">
+  <h2>Headlines</h2>
+
+  <!-- V3 NEW — filter buttons let the user show only positive, negative, or neutral articles -->
+  <!-- clicking a button calls filterArticles() defined in the <script> block below -->
+  <div class="filter-buttons">
+    <button class="filter-btn active" onclick="filterArticles('all', this)">All</button>
+    <button class="filter-btn positive" onclick="filterArticles('positive', this)">Positive</button>
+    <button class="filter-btn neutral" onclick="filterArticles('neutral', this)">Neutral</button>
+    <button class="filter-btn negative" onclick="filterArticles('negative', this)">Negative</button>
+  </div>
+
+  <ul class="article-list">
+    {% for article in articles %}
+    <li class="article-item {{ article.label }}">
+      <div class="article-meta">
+        <span class="sentiment-badge {{ article.label }}">
+          {{ article.label }} <span class="score">({{ article.score }})</span>
+        </span>
+      </div>
+      <a href="{{ article.url }}" target="_blank" rel="noopener" class="article-title">
+        {{ article.title }}
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+
+{% else %}
+<p class="no-results">No articles found for "{{ query }}".</p>
+{% endif %}
+
+<!-- V3 NEW — Chart.js and filter logic -->
+{% if articles %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<!-- Chart.js is a popular open-source charting library — one script tag is all that's needed -->
+
+<script>
+  // V3 NEW — draw the doughnut chart using the counts passed from Flask
+  // {{ counts.positive }} etc. are Jinja2 template tags — Flask fills these in before sending the page
+  new Chart(document.getElementById("sentimentChart"), {
+    type: "doughnut", // doughnut = pie chart with a hole in the middle
+    data: {
+      labels: ["Positive", "Neutral", "Negative"],
+      datasets: [{
+        data: [{{ counts.positive }}, {{ counts.neutral }}, {{ counts.negative }}],
+        backgroundColor: [
+          "rgba(34, 197, 94, 0.8)",   // green for positive
+          "rgba(148, 163, 184, 0.6)", // grey for neutral
+          "rgba(239, 68, 68, 0.8)"    // red for negative
+        ],
+        borderWidth: 0
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      plugins: {
+        legend: {
+          position: "bottom",
+          labels: { color: "#94a3b8", padding: 16 }
+        },
+        tooltip: {
+          callbacks: {
+            // show both the count and the percentage in the tooltip
+            label: function(ctx) {
+              const total = ctx.dataset.data.reduce((a, b) => a + b, 0);
+              const pct = total > 0 ? Math.round((ctx.parsed / total) * 100) : 0;
+              return ` ${ctx.label}: ${ctx.parsed} (${pct}%)`;
+            }
+          }
+        }
+      }
+    }
+  });
+
+  // V3 NEW — filter articles by sentiment label when the user clicks a button
+  function filterArticles(label, btn) {
+    // show or hide each article depending on whether its class matches the selected label
+    document.querySelectorAll(".article-item").forEach(function(item) {
+      if (label === "all" || item.classList.contains(label)) {
+        item.style.display = ""; // show — reset to default display
+      } else {
+        item.style.display = "none"; // hide
+      }
+    });
+
+    // highlight the active button and remove highlight from the others
+    document.querySelectorAll(".filter-btn").forEach(function(b) {
+      b.classList.remove("active");
+    });
+    btn.classList.add("active");
+  }
+</script>
+{% endif %}
+{% endblock %}

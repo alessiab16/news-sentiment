@@ -1,0 +1,51 @@
+<!-- base.html — the shared layout for every page in the app.
+     Child templates (index.html, results.html) extend this file
+     and fill in the blocks. The header and footer are defined once here
+     so they don't need to be repeated in every template. -->
+
+<!DOCTYPE html>
+<!-- Tells the browser this is an HTML5 document -->
+<html lang="en">
+<!-- lang="en" tells the browser (and screen readers) the page is in English -->
+
+<head>
+  <!-- <head> contains metadata — information about the page, not visible content -->
+
+  <meta charset="UTF-8" />
+  <!-- Tells the browser to use UTF-8 encoding so special characters display correctly -->
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- Makes the page scale correctly on mobile. Without this, phones zoom out and show a tiny desktop layout -->
+
+  <title>{% block title %}News Sentiment{% endblock %}</title>
+  <!-- Sets the browser tab title. Child templates can override this block with their own title.
+       If they don't, the default "News Sentiment" is used. -->
+
+  <link rel="stylesheet" href="/static/style.css" />
+  <!-- Loads the CSS file. Flask serves anything in the static/ folder at the /static/ URL -->
+</head>
+
+<body>
+  <!-- <body> contains everything the user actually sees -->
+
+  <header>
+    <!-- The top navigation bar, shared across every page -->
+    <a href="/" class="logo">NewsSentiment</a>
+    <!-- Clicking the logo always takes you back to the home page -->
+  </header>
+
+  <main>
+    {% block content %}{% endblock %}
+    <!-- This is the slot that child templates fill in.
+         index.html puts the search form here.
+         results.html puts the articles and sentiment scores here. -->
+  </main>
+
+  <footer>
+    <!-- The bottom bar, shared across every page -->
+    <p>Powered by Google News &middot; Sentiment via VADER &middot; Built with Flask</p>
+    <!-- &middot; is an HTML entity — it renders as a · bullet point separator -->
+  </footer>
+
+</body>
+</html>

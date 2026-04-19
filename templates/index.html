@@ -1,0 +1,52 @@
+{% extends "base.html" %} <!-- this page inherits the layout from base.html — so the header and footer are already there, I just need to fill in the content -->
+
+{% block title %}News Sentiment Tracker{% endblock %} <!-- this overrides the default tab title set in base.html -->
+
+{% block content %} <!-- everything I put here goes into the main slot in base.html -->
+<section class="hero"> <!-- hero is just a CSS class I made to centre and style this section -->
+  <h1>Financial News Sentiment Tracker</h1> <!-- main heading on the page -->
+  <p>Search for any company or ticker to see how the news feels about it.</p> <!-- subtitle under the heading -->
+
+  {% if error %} <!-- if Flask passed an error variable (e.g. empty search), show it — otherwise this whole block is skipped -->
+    <p class="error">{{ error }}</p> <!-- {{ error }} prints the actual error message from Flask -->
+  {% endif %}
+
+  <form action="/search" method="get" class="search-form"> <!-- when submitted, the browser goes to /search?q=whatever the user typed -->
+    <input type="text" name="q" placeholder="e.g. Apple, Tesla, Amazon..." autofocus required /> <!-- name="q" is what puts ?q=Apple in the URL. autofocus puts the cursor here on load. required means the form won't submit if empty -->
+    <button type="submit">Analyse</button> <!-- clicking this submits the form -->
+  </form>
+
+  <div class="examples"> <!-- quick links so the user doesn't have to type anything to try it out -->
+    <span>Try:</span>
+    <a href="/search?q=Apple">Apple</a> <!-- same as typing Apple and clicking Analyse -->
+    <a href="/search?q=Tesla">Tesla</a>
+    <a href="/search?q=Goldman+Sachs">Goldman Sachs</a> <!-- spaces in URLs become + -->
+    <a href="/search?q=Bitcoin">Bitcoin</a>
+  </div>
+</section>
+
+<!-- V3 NEW — favourites section, only shown if the user has saved at least one -->
+{% if favorites %}
+<section class="favorites-section">
+  <h2 class="favorites-title">&#9733; Favourites</h2>
+  <!-- &#9733; is the HTML entity for a filled star ★ -->
+  <ul class="favorites-list">
+    {% for fav in favorites %} <!-- loop over each saved favourite passed from Flask -->
+    <li class="favorites-item">
+      <a href="/search?q={{ fav }}" class="fav-link">{{ fav }}</a>
+      <!-- clicking the name runs the search for that favourite -->
+
+      <!-- small remove form — submits POST to /favorite/remove with the query as a hidden field -->
+      <!-- we use a form instead of a link because removing data should be a POST, not a GET -->
+      <form action="/favorite/remove" method="post" class="fav-remove-form">
+        <input type="hidden" name="query" value="{{ fav }}" />
+        <!-- hidden input carries the query to the server without showing it as a visible field -->
+        <button type="submit" class="fav-remove-btn" title="Remove from favourites">&times;</button>
+        <!-- &times; is the HTML entity for × -->
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endblock %}

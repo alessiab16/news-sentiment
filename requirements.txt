@@ -1,0 +1,5 @@
+flask
+feedparser
+vaderSentiment
+pytest
+gunicorn
